@@ -402,20 +402,59 @@ export function makePitchDirector({ seedNumber, events, homeXI, awayXI }) {
     })
   }
 
-  // Il transito del passaggio dura circa 7 secondi qualunque sia la
-  // durata del segmento: la palla lascia il pallino del passatore e
-  // arriva sul pallino del ricevente, poi ci resta incollata.
-  const transitEnd = (seg) => Math.min(0.55, 0.2 + 0.12 / Math.max(0.05, seg.to - seg.from))
+  // Il transito del passaggio dura in proporzione alla distanza: un
+  // traversone impiega più di un appoggio corto, la palla non è un
+  // laser. La palla lascia il pallino del passatore e arriva sul
+  // pallino del ricevente, poi ci resta incollata.
+  const transitEnd = (seg) => {
+    const dur = Math.max(0.05, seg.to - seg.from)
+    const p0 = seg.path[0]
+    const p1 = seg.path[seg.path.length - 1]
+    const d = p0 && p1 ? Math.sqrt((p1.x - p0.x) * (p1.x - p0.x) + (p1.y - p0.y) * (p1.y - p0.y)) : 0
+    const transit = clamp(0.12 + d * 0.004, 0.12, Math.min(0.45, dur * 0.6))
+    return Math.min(0.8, 0.2 + transit / dur)
+  }
   const carryPoint = (seg, u, home, away, cIdx, pIdx) => {
     const te = transitEnd(seg)
     const list = seg.side === 'home' ? home : away
     const prevList = seg.prev && seg.prev.side === 'home' ? home : away
     const b = cIdx >= 0 && list[cIdx] ? list[cIdx] : null
     const a = pIdx >= 0 && prevList[pIdx] ? prevList[pIdx] : null
-    if (u < 0.2) return a || pointAlong(seg.path, u)
+    if (u < 0.2) {
+      // Fase di attesa: si parte dal punto esatto in cui il segmento
+      // precedente ha lasciato la palla e ci si avvicina al passatore,
+      // così il confine tra segmenti non fa mai saltare la palla.
+      if (a) {
+        const pe = seg.path[0]
+        const k0 = ease(u / 0.2)
+        return { x: pe.x + (a.x - pe.x) * k0, y: pe.y + (a.y - pe.y) * k0 }
+      }
+      return pointAlong(seg.path, u)
+    }
     if (u < te) {
       const k = ease((u - 0.2) / (te - 0.2))
-      if (a && b) return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }
+      if (a && b) {
+        // Passaggio come curva di Bézier ancorata ai pallini vivi:
+        // parte esattamente dal passatore e arriva esattamente sul
+        // ricevente. L'arco lo detta il percorso del segmento, ma
+        // proiettato sulla normale e limitato: niente accelerazioni
+        // strane all'inizio del transito.
+        const mid = pointAlong(seg.path, 0.5)
+        const mx = (a.x + b.x) / 2
+        const my = (a.y + b.y) / 2
+        const dx = b.x - a.x
+        const dy = b.y - a.y
+        const len = Math.sqrt(dx * dx + dy * dy) || 1
+        const ox = mid.x - mx
+        const oy = mid.y - my
+        const bend = clamp(ox * (-dy / len) + oy * (dx / len), -1, 1) * Math.min(6, len * 0.12)
+        const cx = mx - (dy / len) * bend
+        const cy = my + (dx / len) * bend
+        const w0 = (1 - k) * (1 - k)
+        const w1 = 2 * (1 - k) * k
+        const w2 = k * k
+        return { x: w0 * a.x + w1 * cx + w2 * b.x, y: w0 * a.y + w1 * cy + w2 * b.y }
+      }
       if (b) {
         const sp = pointAlong(seg.path, 0.2)
         return { x: sp.x + (b.x - sp.x) * k, y: sp.y + (b.y - sp.y) * k }
@@ -440,6 +479,8 @@ export function makePitchDirector({ seedNumber, events, homeXI, awayXI }) {
         home = teamFrame(homeForm, ball, 'home', seg.to)
         away = teamFrame(awayForm, ball, 'away', seg.to)
       }
+      const cl = seg.side === 'home' ? home : away
+      if (cIdx >= 0 && cl[cIdx]) ball = cl[cIdx]
     }
     return ball
   }
@@ -473,18 +514,17 @@ export function makePitchDirector({ seedNumber, events, homeXI, awayXI }) {
       if (seg.mode === 'carry') {
         const cIdx = resolveSlot(seg.side === 'home' ? homeForm : awayForm, seg.carrier)
         const pIdx = seg.prev && seg.prev.carrier ? resolveSlot(seg.prev.side === 'home' ? homeForm : awayForm, seg.prev.carrier) : -1
+        // Punto fisso a due passi: palla e frame di squadra restano
+        // coerenti — la palla si ancora ai pallini vivi senza salti,
+        // sia al confine del transito sia al confine tra segmenti.
         for (let it = 0; it < 2; it++) {
           ball = carryPoint(seg, u, home, away, cIdx, pIdx)
           home = teamFrame(homeForm, ball, 'home', m)
           away = teamFrame(awayForm, ball, 'away', m)
         }
-        if (u < 0.2 && pIdx >= 0) {
-          const pl = seg.prev.side === 'home' ? home : away
-          if (pl[pIdx]) ball = pl[pIdx]
-        } else if (u >= te && cIdx >= 0) {
-          const cl = seg.side === 'home' ? home : away
-          if (cl[cIdx]) ball = cl[cIdx]
-        }
+        // Ancoraggio finale sullo stesso frame restituito: a possesso
+        // fermo la palla sta esattamente sul pallino del portatore.
+        ball = carryPoint(seg, u, home, away, cIdx, pIdx)
       }
       const possession = seg.prev && seg.prev.side !== seg.side && u < 0.25 ? seg.prev.side : seg.side
       let carrier = null

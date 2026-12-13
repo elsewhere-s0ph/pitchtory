@@ -202,7 +202,7 @@ Le carriere in corso sopravvivono: l'albo inventato del seed viene buttato via, 
 
 ## Il campo vivo (V1.1)
 
-La telecronaca non si legge solo: si guarda. Sopra la cronaca vive un campo orizzontale con 22 pallini sui moduli scelti in Lavagnetta e la palla che viaggia per zone di possesso. Il regista (src/game/visual.js) è puro e deterministico dal seed: gol e occasioni sono appuntamenti sacri — il possesso arriva puntuale al loro minuto, nella zona giusta, con la costruzione che serve (niente schegge da centrocampo). Nei QTE il minuto si ferma, e il campo si ferma con lui. Il movimento è solo presentazione: il copione resta quello.
+La telecronaca non si legge solo: si guarda. Sopra la cronaca vive un campo orizzontale con 22 pallini sui moduli scelti in Lavagnetta e la palla che viaggia per zone di possesso. Il regista (src/game/visual.js) è puro e deterministico dal seed: gol e occasioni sono appuntamenti sacri — il possesso arriva puntuale al loro minuto, nella zona giusta, con la costruzione che serve (niente schegge da centrocampo). Nei QTE il minuto si ferma, e il campo si ferma con lui. I passaggi sono curve ancorate ai pallini: la palla parte dal passatore, arriva sul ricevente e impiega il tempo che merita la distanza — niente traiettorie dritte a caso. Il movimento è solo presentazione: il copione resta quello.
 
 ## Le coreografie (V1.2)
 

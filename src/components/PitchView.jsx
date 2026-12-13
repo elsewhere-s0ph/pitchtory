@@ -69,8 +69,9 @@ export default function PitchView({ director, minute, events, homeForm, awayForm
       const p = live.current
       if (!p.director || !ballRef.current) return
       const target = Math.min(95.9, Math.max(0, p.minute || 0))
-      // Salti grandi (salta al risultato): si atterra subito.
-      a.dm = Math.abs(target - a.dm) > 2.5 ? target : a.dm + (target - a.dm) * Math.min(1, dt * 3.2)
+      // Salti grandi (salta al risultato): si atterra subito. Inseguimento
+      // stretto del minuto: il campo resta incollato alla telecronaca.
+      a.dm = Math.abs(target - a.dm) > 2.5 ? target : a.dm + (target - a.dm) * Math.min(1, dt * 5)
       for (const e of p.events || []) {
         if ((e.type === 'goal' || e.type === 'chance') && e.minute > a.seen && e.minute <= a.dm) {
           const isPost = e.type === 'chance' && (e.text || '').indexOf('palo') >= 0
