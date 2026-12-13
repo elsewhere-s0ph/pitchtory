@@ -26,7 +26,7 @@ function qteKindOf(prompt) {
  *  QTE si guardano — la zona si accende in avvicinamento del momento
  *  chiave e il rigore si vede dal dischetto, con uno zoom morbido. Nei
  *  QTE il minuto si ferma, e il campo si ferma con lui. */
-export default function PitchView({ director, minute, events, homeForm, awayForm, userSide, qte, nextQte }) {
+export default function PitchView({ director, minute, events, homeForm, awayForm, userSide, qte, nextQte, msPerMinute }) {
   const [hidden, setHidden] = useState(false)
   const svgRef = useRef(null)
   const zoneRef = useRef(null)
@@ -36,11 +36,11 @@ export default function PitchView({ director, minute, events, homeForm, awayForm
   const ringRef = useRef(null)
   const shoutRef = useRef(null)
   const carrierRef = useRef(null)
-  const anim = useRef({ dm: 0, seen: 0, until: 0, dur: 1, color: GOLD, isGoal: false, blink: null })
+  const anim = useRef({ dm: 0, seen: 0, until: 0, dur: 1, color: GOLD, isGoal: false, blink: null, lastMinute: -1, lastChange: 0 })
   const vb = useRef(FULL_VB.slice())
   const spotCache = useRef({ minute: -1, x: 52.5, y: 34 })
   const live = useRef({})
-  live.current = { director, minute, events, homeForm, awayForm, userSide, qte, nextQte }
+  live.current = { director, minute, events, homeForm, awayForm, userSide, qte, nextQte, msPerMinute }
 
   useEffect(() => {
     let raf = 0
@@ -68,9 +68,17 @@ export default function PitchView({ director, minute, events, homeForm, awayForm
       const a = anim.current
       const p = live.current
       if (!p.director || !ballRef.current) return
-      const target = Math.min(95.9, Math.max(0, p.minute || 0))
-      // Salti grandi (salta al risultato): si atterra subito. Inseguimento
-      // stretto del minuto: il campo resta incollato alla telecronaca.
+      // Minuto visivo continuo: la palla avanza in tempo reale alla
+      // velocit\u00e0 della partita, non a scatti da un minuto intero
+      // all'altro. Nei QTE l'orologio di gioco \u00e8 fermo e resta fermo
+      // anche qui (il campo respira lo stesso). Salti grandi (salta al
+      // risultato): si atterra subito.
+      if (p.minute !== a.lastMinute) {
+        a.lastMinute = p.minute
+        a.lastChange = now
+      }
+      const frac = p.qte ? 0 : Math.min(1, (now - a.lastChange) / (p.msPerMinute || 3500))
+      const target = Math.min(95.9, Math.max(0, (p.minute || 0) + frac))
       a.dm = Math.abs(target - a.dm) > 2.5 ? target : a.dm + (target - a.dm) * Math.min(1, dt * 5)
       for (const e of p.events || []) {
         if ((e.type === 'goal' || e.type === 'chance' || e.type === 'corner' || e.type === 'freekick') && e.minute > a.seen && e.minute <= a.dm) {

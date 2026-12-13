@@ -237,6 +237,9 @@ export default function MatchScreen({ fixture, onDone }) {
   }, [match, resolved, userSquad])
 
   const userSide = match.userIsHome ? 'home' : 'away'
+  /** Millisecondi per minuto di gioco: la stessa velocit\u00e0 guida sia
+   *  l'orologio di gioco (a scatti) sia la visuale continua del campo. */
+  const msPerMinute = MS_PER_MINUTE[career.settings.matchDuration] || 3500
   const subsUsed = subs.filter((s) => s.inId).length
   const subsLeft = MAX_SUBS - subsUsed
 
@@ -257,7 +260,7 @@ export default function MatchScreen({ fixture, onDone }) {
       else setPhase('end')
       return
     }
-    const id = setTimeout(() => setMinute((m) => m + 1), MS_PER_MINUTE[career.settings.matchDuration] || 3500)
+    const id = setTimeout(() => setMinute((m) => m + 1), msPerMinute)
     return () => clearTimeout(id)
   }, [phase, minute, career, pendingMoment])
 
@@ -654,6 +657,7 @@ export default function MatchScreen({ fixture, onDone }) {
               userSide={userSide}
               qte={pendingMoment || null}
               nextQte={upcomingQte}
+              msPerMinute={msPerMinute}
             />
 
             {phase === 'live' && subsLeft > 0 && (

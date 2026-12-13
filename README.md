@@ -241,6 +241,8 @@ La telecronaca non vive di soli gol: ogni partita porta anche corner, punizioni,
 
 Mai più silenzi lunghi: la cronaca di ambiente colma i vuoti (al massimo ~6 minuti senza una riga) e il campo non si congela mai — anche a orologio fermo (QTE) pallini e palla respirano un filo in tempo reale. Quando il momento chiave arriva, la visuale è già lì, al minuto esatto del copione.
 
+L'orologio visivo è continuo: il campo avanza in tempo reale alla velocità della partita (stessa di Football Manager), non a scatti da un minuto intero all'altro. La logica di gioco resta sui minuti interi, il copione resta quello del seed.
+
 ## Stack
 
 React · Vite · Tailwind CSS · Dexie (IndexedDB) · Zustand · PRNG con seed (carriere deterministiche e condivisibili)
