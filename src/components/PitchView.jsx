@@ -99,13 +99,28 @@ export default function PitchView({ director, minute, events, homeForm, awayForm
         el.setAttribute('cx', x.toFixed(2))
         el.setAttribute('cy', y.toFixed(2))
       }
-      setPt(ballRef.current, fr.ball.x, fr.ball.y)
-      if (haloRef.current) setPt(haloRef.current, fr.ball.x, fr.ball.y)
+      // Respiro del campo: anche a orologio fermo (QTE) pallini e palla
+      // oscillano un filo in tempo reale, il campo non si congela mai.
+      // Puro cosmetico: i momenti chiave restano ancorati al minuto del
+      // copione, quando l'orologio riparte la visuale si riallinea da sola.
+      const BR = 0.22
+      const off = []
+      for (let i = 0; i < 22; i++) off.push({ x: Math.sin(now / 620 + i * 1.7) * BR, y: Math.cos(now / 740 + i * 2.3) * BR })
+      const carrierDot = fr.carrier && fr.carrier.slot >= 0
+        ? (fr.carrier.side === 'home'
+            ? (p.userSide === 'home' ? fr.carrier.slot : 11 + fr.carrier.slot)
+            : (p.userSide === 'home' ? 11 + fr.carrier.slot : fr.carrier.slot))
+        : -1
+      const ballPt = carrierDot >= 0
+        ? { x: fr.ball.x + off[carrierDot].x, y: fr.ball.y + off[carrierDot].y }
+        : { x: fr.ball.x + Math.sin(now / 680) * BR, y: fr.ball.y + Math.cos(now / 810) * BR }
+      setPt(ballRef.current, ballPt.x, ballPt.y)
+      if (haloRef.current) setPt(haloRef.current, ballPt.x, ballPt.y)
       const teams = p.userSide === 'home' ? [fr.home, fr.away] : [fr.away, fr.home]
       teams.forEach((list, ti) => {
         list.forEach((pt, i) => {
           const el = dotRefs.current[ti * 11 + i]
-          if (el) setPt(el, pt.x, pt.y)
+          if (el) setPt(el, pt.x + off[ti * 11 + i].x, pt.y + off[ti * 11 + i].y)
         })
       })
       // L’anello del possesso: pulsa sul pallino del portatore.
@@ -114,8 +129,9 @@ export default function PitchView({ director, minute, events, homeForm, awayForm
         if (c && c.slot >= 0) {
           const list = c.side === 'home' ? fr.home : fr.away
           const pt = list[c.slot]
+          const di = c.side === 'home' ? (p.userSide === 'home' ? c.slot : 11 + c.slot) : (p.userSide === 'home' ? 11 + c.slot : c.slot)
           if (pt) {
-            setPt(carrierRef.current, pt.x, pt.y)
+            setPt(carrierRef.current, pt.x + off[di].x, pt.y + off[di].y)
             carrierRef.current.setAttribute('r', (2.5 + Math.sin(now / 240) * 0.4).toFixed(2))
             carrierRef.current.setAttribute('opacity', '0.8')
             carrierRef.current.setAttribute('stroke', GOLD)
@@ -140,7 +156,7 @@ export default function PitchView({ director, minute, events, homeForm, awayForm
       if (ringRef.current) {
         if (now < a.until) {
           const k = 1 - (a.until - now) / a.dur
-          setPt(ringRef.current, fr.ball.x, fr.ball.y)
+          setPt(ringRef.current, ballPt.x, ballPt.y)
           ringRef.current.setAttribute('r', (3 + k * 13).toFixed(2))
           ringRef.current.setAttribute('opacity', (0.5 * (1 - k)).toFixed(3))
           ringRef.current.setAttribute('stroke', a.color)
@@ -151,8 +167,8 @@ export default function PitchView({ director, minute, events, homeForm, awayForm
       if (shoutRef.current) {
         if (a.isGoal && now < a.until) {
           const k = 1 - (a.until - now) / a.dur
-          shoutRef.current.setAttribute('x', Math.min(93, Math.max(12, fr.ball.x)).toFixed(2))
-          shoutRef.current.setAttribute('y', Math.max(6, fr.ball.y - 4).toFixed(2))
+          shoutRef.current.setAttribute('x', Math.min(93, Math.max(12, ballPt.x)).toFixed(2))
+          shoutRef.current.setAttribute('y', Math.max(6, ballPt.y - 4).toFixed(2))
           shoutRef.current.setAttribute('opacity', (1 - k).toFixed(3))
         } else {
           shoutRef.current.setAttribute('opacity', '0')

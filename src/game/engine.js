@@ -268,6 +268,36 @@ export function buildMatch(homeClub, awayClub, playersByClubId, rng, { keyMoment
     }
   }
 
+  // Cronaca di ambiente: mai più di ~6 minuti di silenzio — la partita si
+  // legge anche quando non succede nulla di decisivo. Solo testo: nessun
+  // effetto su punteggio, cartellini o campo. Tutto nel seed.
+  const ambientTexts = [
+    (club, player) => 'Il ' + club.name + ' tiene palla a centrocampo',
+    (club, player) => 'Pressing alto del ' + club.name + ': la difesa è costretta a lanciare',
+    (club, player) => 'Azione insistita del ' + club.name + ', che per\u00f2 non trova lo spunto',
+    (club, player) => 'La difesa del ' + club.name + ' \u00e8 ben piantata sulle linee',
+    (club, player) => (player ? player.name + ' temporeggia e fa respirare la squadra' : 'Fase di studio a centrocampo'),
+    (club, player) => 'Lancio in profondit\u00e0 del ' + club.name + ', intercettato dalla difesa',
+    (club, player) => 'Rimessa laterale a centrocampo: si riparte piano',
+    (club, player) => 'Il ritmo sale e scende: partita tattica',
+  ]
+  const marks = [0, ...events.map((e) => e.minute).sort((a, b) => a - b), 94]
+  const ambient = []
+  for (let gi = 0; gi < marks.length - 1 && ambient.length < 14; gi++) {
+    let g = marks[gi]
+    const end = marks[gi + 1]
+    while (end - g > 6 && ambient.length < 14) {
+      g += rng.int(4, 6)
+      if (end - g <= 1) break
+      const side = rng.chance(0.5) ? 'home' : 'away'
+      const club = side === 'home' ? homeClub : awayClub
+      const squad = side === 'home' ? homeXI : awayXI
+      const player = squad.length ? rng.pick(squad) : null
+      ambient.push({ minute: g, side, type: 'ambient', text: rng.pick(ambientTexts)(club, player) })
+    }
+  }
+  events.push(...ambient)
+
   const moments = []
   if (keyMoments && userClubId) {
     const userIsHome = homeClub.id === userClubId

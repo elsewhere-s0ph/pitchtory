@@ -239,6 +239,8 @@ Fix qualità (v0.25.2): la palla non fa più salti senza senso — possesso a fa
 
 La telecronaca non vive di soli gol: ogni partita porta anche corner, punizioni, fuorigioco e duelli (7-18 a partita, i primi due entro il 22'), tutti nel seed. Corner e punizioni sono appuntamenti veri del regista: il campo costruisce l'azione e il cross dal bandierino o il tiro dalla barriera si vedono succedere, con il loro lampeggio, al minuto esatto della cronaca.
 
+Mai più silenzi lunghi: la cronaca di ambiente colma i vuoti (al massimo ~6 minuti senza una riga) e il campo non si congela mai — anche a orologio fermo (QTE) pallini e palla respirano un filo in tempo reale. Quando il momento chiave arriva, la visuale è già lì, al minuto esatto del copione.
+
 ## Stack
 
 React · Vite · Tailwind CSS · Dexie (IndexedDB) · Zustand · PRNG con seed (carriere deterministiche e condivisibili)
