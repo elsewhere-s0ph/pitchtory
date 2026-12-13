@@ -7,7 +7,8 @@ import { scoutedPotential, scoutError, seniorScoutError, SCOUT_REPORT_COST } fro
 import { alboTotals } from '../game/history'
 import { computeStandings } from '../game/standings'
 import { LEAGUES } from '../game/universe'
-import { simulateMatch, matchSeed } from '../game/engine'
+import { simulateMatch, matchSeedOf } from '../game/engine'
+import { Rng } from '../lib/rng'
 import MatchScreen from './MatchScreen'
 import PlayerCard from './PlayerCard'
 import TransferMarket from './TransferMarket'
@@ -503,7 +504,7 @@ export default function Dashboard({ careerId, onNewCareer, onSwitchCareer }) {
           clubById[f.homeId],
           clubById[f.awayId],
           fitPlayersFor(f.number),
-          matchSeed(career.seed, f.key + '#' + career.season),
+          new Rng(matchSeedOf(f)),
         )
         const tie = sim.homeGoals === sim.awayGoals
         const winnerId = f.type === "cup"
@@ -572,7 +573,7 @@ export default function Dashboard({ careerId, onNewCareer, onSwitchCareer }) {
       const toPlay = unplayed.filter((f) => f.number === number)
       const results = toPlay.map((f) => {
         const fit = fitPlayersFor(f.number)
-        const sim = simulateMatch(clubById[f.homeId], clubById[f.awayId], fit, matchSeed(career.seed, f.key + '#' + career.season))
+        const sim = simulateMatch(clubById[f.homeId], clubById[f.awayId], fit, new Rng(matchSeedOf(f)))
         const tie = sim.homeGoals === sim.awayGoals
         const winnerId = f.type === 'cup'
           ? tie

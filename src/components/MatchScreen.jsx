@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useCareer } from '../store'
-import { buildMatch, matchSeedNumber, subImpact } from '../game/engine'
+import { buildMatch, matchSeedOf, subImpact } from '../game/engine'
 import { Rng, seedFromString } from '../lib/rng'
 import { FORMATIONS, FORMATION_ORDER, DEFAULT_TACTICS, affinity, bestXIFor, lineupXI, remapPicks } from '../game/tactics'
 import { hasAbility } from '../game/abilities'
@@ -104,7 +104,9 @@ export default function MatchScreen({ fixture, onDone }) {
     [career, userTactics],
   )
   const match = useMemo(() => {
-    const seedNumber = matchSeedNumber(career.seed, fixture.key + '#' + career.season)
+    // Match Seed proprio del fixture, assegnato alla creazione e salvato:
+    // il seed del mondo genera il mondo, non i risultati delle partite.
+    const seedNumber = matchSeedOf(fixture)
     const rng = new Rng(seedNumber)
     const userIsHome = fixture.homeId === career.clubId
     // G2: la lavagnetta del mister scende in campo con la squadra.

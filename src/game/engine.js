@@ -24,6 +24,18 @@
  */
 import { Rng } from '../lib/rng'
 import { hasAbility } from './abilities'
+import pkg from '../../package.json'
+
+/** Versione del motore: salvata con ogni risultato per poter riprodurre
+ *  la partita (replay) anche dopo aggiornamenti del motore. */
+export const ENGINE_VERSION = pkg.version
+
+/** Seed di una partita: assegnato alla creazione del fixture con
+ *  crypto.getRandomValues() e salvato nel DB prima della simulazione —
+ *  mai derivato dal seed del mondo e mai rigenerato. */
+export function matchSeedOf(fixture) {
+  return fixture.matchSeed >>> 0
+}
 import { affinity, bestXIFor, bestFormationFor, teamStrengthFor, strengthOfXI, formationEdge, aiTactics, xgMultiplier, cardsMultiplier } from './tactics'
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
@@ -37,12 +49,14 @@ function hashString(str) {
   return h >>> 0
 }
 
-/** Seed numerico deterministico di una partita. */
+/** Legacy: derivava il seed della partita dal seed del mondo. Ora ogni
+ *  fixture porta il proprio matchSeed (v. matchSeedOf); il seed del mondo
+ *  genera solo la struttura del mondo, non i risultati. */
 export function matchSeedNumber(careerSeed, fixtureKey) {
   return (((careerSeed >>> 0) ^ hashString(fixtureKey)) >>> 0)
 }
 
-/** RNG deterministico per una partita (partite simulate in background). */
+/** Legacy, v. sopra. */
 export function matchSeed(careerSeed, fixtureKey) {
   return new Rng(matchSeedNumber(careerSeed, fixtureKey))
 }

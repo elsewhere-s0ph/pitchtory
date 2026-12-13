@@ -249,6 +249,7 @@ React · Vite · Tailwind CSS · Dexie (IndexedDB) · Zustand · PRNG con seed (
 
 ## Decisioni di design
 
+- **Seed del mondo e seed delle partite sono separati**: il seed della carriera genera solo la struttura del mondo (squadre, giocatori, calendari). Ogni partita porta il proprio Match Seed, assegnato con `crypto.getRandomValues()` alla creazione del fixture e salvato in IndexedDB prima della simulazione: due carriere con lo stesso seed di mondo possono avere stagioni diverse, ma una partita salvata non viene mai ricalcolata. Ogni partita usa un PRNG locale e deterministico; il risultato è persistito con la versione del motore (`engineVersion`) per il replay.
 - Solo Italia al lancio, piramide a due leghe (Divisione d'Onore + serie cadetta) con promosse e retrocessioni; carriera inizia nella lega che vuoi. Data model multi-lega e multi-nazione dalla nascita: nazioni estere e Nazionali arrivano post-rilascio
 - Partite della propria squadra sempre live, con QTE nei momenti chiave (3 opzioni, timer 10 s, scelta prudente allo scadere)
 - Durata partita a scelta dell'utente: 1-2 min (compressa) · 5-6 min (rilassata) · 7-8 min (cronaca estesa); "salta al risultato" proposto prima del fischio d'inizio

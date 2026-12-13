@@ -11,8 +11,8 @@ import { seasonGrowth } from './game/progression'
 import { deriveOvr, migrateAttrs, rollAttrsForOvr, growAttrs, declineAttrs } from './game/attributes'
 import { aiTransferDeals } from './game/market'
 import { assignLeagueAbilities, abilityValueBonus } from './game/abilities'
-import { Rng, seedFromString } from './lib/rng'
-import { simulateMatch, matchSeed, matchSeedNumber, teamStrength } from './game/engine'
+import { Rng, seedFromString, newSeed } from './lib/rng'
+import { simulateMatch, matchSeedOf, teamStrength, ENGINE_VERSION } from './game/engine'
 import { DEFAULT_TACTICS } from './game/tactics'
 import { matchdayGate, wagesPerRound, expansionInfo, penaltyPoints, federationMail, makeSponsorOffers, bestSponsorOffer, sponsorBonus } from './game/finance'
 import { managerNameFor, sackProb, offerChance, applyProb } from './game/jobs'
@@ -71,6 +71,9 @@ async function addCupRound(careerId, round, pairs) {
     homeGoals: null,
     awayGoals: null,
     winnerId: null,
+    // Match Seed proprio: assegnato ora (crypto.getRandomValues) e salvato
+    // prima di ogni simulazione — mai derivato dal seed del mondo.
+    matchSeed: newSeed(),
   })))
 }
 
@@ -107,7 +110,7 @@ export async function createNextCupRound(careerId) {
 
 /** Rigori: la Coppa non ammette pari, e il destino è nel seed. */
 export function cupShootout(career, fixture, homeClub, awayClub, playersByClub) {
-  const rng = new Rng((matchSeedNumber(career.seed, fixture.key + '#' + career.season) ^ 0x9e2d) >>> 0)
+  const rng = new Rng((matchSeedOf(fixture) ^ 0x9e2d) >>> 0)
   const sh = teamStrength(homeClub, playersByClub[homeClub.id] || [])
   const sa = teamStrength(awayClub, playersByClub[awayClub.id] || [])
   const pHome = clamp(0.5 + (sh - sa) * 0.05, 0.3, 0.7)
@@ -135,7 +138,7 @@ async function closeCup(careerId, career, clubs, players) {
       continue
     }
     for (const f of current.filter((x) => !x.played)) {
-      const sim = simulateMatch(clubById[f.homeId], clubById[f.awayId], playersByClub, matchSeed(career.seed, f.key + '#' + career.season))
+      const sim = simulateMatch(clubById[f.homeId], clubById[f.awayId], playersByClub, new Rng(matchSeedOf(f)))
       const winnerId = sim.homeGoals === sim.awayGoals
         ? cupShootout(career, f, clubById[f.homeId], clubById[f.awayId], playersByClub).winnerId
         : sim.homeGoals > sim.awayGoals ? f.homeId : f.awayId
@@ -188,6 +191,7 @@ function buildLeagueFixtures(careerId, clubs, scheduleSeed) {
           played: false,
           homeGoals: null,
           awayGoals: null,
+          matchSeed: newSeed(),
         })
       })
     }
@@ -294,6 +298,15 @@ export async function loadCareer(id) {
     db.players.where('careerId').equals(id).toArray(),
     db.fixtures.where('careerId').equals(id).toArray(),
   ])
+
+  // Migrazione: le partite nate prima del Match Seed proprio ricevono
+  // ora un seed casuale (crypto.getRandomValues), salvato subito e mai
+  // più cambiato. Le partite già giocate tengono il risultato salvato.
+  const noSeed = fixtures.filter((f) => f.matchSeed === undefined)
+  if (noSeed.length) {
+    for (const f of noSeed) f.matchSeed = newSeed()
+    await db.fixtures.bulkUpdate(noSeed.map((f) => ({ key: f.key, changes: { matchSeed: f.matchSeed } })))
+  }
 
   const stale = (p) => !p.attributes || Object.values(p.attributes).some((v) => v > 20)
   const toMigrate = players.filter(stale)
@@ -503,7 +516,7 @@ export async function settleRound(careerId, number) {
   for (const f of fixtures.filter((x) => x.number === number && x.played)) {
     const home = clubById[f.homeId]
     if (!home) continue
-    const rng = new Rng((matchSeedNumber(career.seed, f.key + '#' + career.season) ^ 0xfeed) >>> 0)
+    const rng = new Rng((matchSeedOf(f) ^ 0xfeed) >>> 0)
     const gate = matchdayGate(home, clubById[f.awayId], positionOf(home.id), formOf(home.id), rng, f.type === 'cup')
     deltas[home.key] = (deltas[home.key] || 0) + gate.net
     if (home.id === career.clubId) {
@@ -775,7 +788,7 @@ export async function deleteCareer(id) {
 export async function saveFixtureResults(results) {
   await db.transaction('rw', db.fixtures, async () => {
     for (const r of results) {
-      await db.fixtures.update(r.key, { played: true, homeGoals: r.homeGoals, awayGoals: r.awayGoals, winnerId: r.winnerId !== undefined ? r.winnerId : null })
+      await db.fixtures.update(r.key, { played: true, homeGoals: r.homeGoals, awayGoals: r.awayGoals, winnerId: r.winnerId !== undefined ? r.winnerId : null, engineVersion: ENGINE_VERSION })
     }
   })
 }
