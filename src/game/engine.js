@@ -232,6 +232,42 @@ export function buildMatch(homeClub, awayClub, playersByClubId, rng, { keyMoment
     }
   }
 
+  // Cronaca viva: corner, punizioni, fuorigioco e duelli — la partita si
+  // legge e si guarda anche quando il tabellone resta fermo. Tutto nel
+  // seed: stessa partita, stessa cronaca. I primi due eventi cadono presto,
+  // così il primo quarto d'ora non è mai "morto".
+  const minorCount = clamp(Math.round(rng.int(7, 11) + ((xgH + xgA) * 1.5 || 0)), 7, 18)
+  for (let i = 0; i < minorCount; i++) {
+    const side = rng.chance(0.5) ? 'home' : 'away'
+    const club = side === 'home' ? homeClub : awayClub
+    const squad = side === 'home' ? homeXI : awayXI
+    if (!squad.length) continue
+    const player = rng.pick(squad)
+    const minute = i < 2 ? rng.int(2, 22) : rng.int(2, 92)
+    const roll = rng.float()
+    if (roll < 0.3) {
+      events.push({
+        minute,
+        side,
+        type: 'corner',
+        playerId: player.id,
+        text: 'Corner per il ' + club.name + ': ' + player.name + (rng.chance(0.5) ? ' va a battere dal bandierino' : ' si presenta sul primo palo'),
+      })
+    } else if (roll < 0.55) {
+      events.push({ minute, side, type: 'freekick', playerId: player.id, text: 'Punizione per il ' + club.name + ' a ridosso dell\u2019area: sulla palla ' + player.name })
+    } else if (roll < 0.75) {
+      events.push({ minute, side, type: 'offside', playerId: player.id, text: 'Fuorigioco di ' + player.name + ': la bandierina si alza' })
+    } else {
+      events.push({
+        minute,
+        side,
+        type: 'duel',
+        playerId: player.id,
+        text: rng.chance(0.5) ? 'Duello corpo a corpo vinto da ' + player.name : 'Contrasto pulito di ' + player.name + ' a centrocampo',
+      })
+    }
+  }
+
   const moments = []
   if (keyMoments && userClubId) {
     const userIsHome = homeClub.id === userClubId

@@ -234,6 +234,11 @@ si congelava al vai in campo. Ora il fischio finale arriva davvero, e il
 campo si spegne con lui.
 
 Fix qualità (v0.25.2): la palla non fa più salti senza senso — possesso a fasi (la squadra tiene il pallone qualche tocco, il cambio palla è un evento e non un dado), tocchi che scalano con la lunghezza del passaggio (niente zigzag sui passaggi corti), contropiede ancorato al punto del recupero vero, nessun buco tra i segmenti del regista. E il cambio modulo in corsa ora resta scritto in lavagnetta: la partita dopo si riparte col modulo che hai provato, non con quello vecchio.
+
+## La cronaca viva (V1.4)
+
+La telecronaca non vive di soli gol: ogni partita porta anche corner, punizioni, fuorigioco e duelli (7-18 a partita, i primi due entro il 22'), tutti nel seed. Corner e punizioni sono appuntamenti veri del regista: il campo costruisce l'azione e il cross dal bandierino o il tiro dalla barriera si vedono succedere, con il loro lampeggio, al minuto esatto della cronaca.
+
 ## Stack
 
 React · Vite · Tailwind CSS · Dexie (IndexedDB) · Zustand · PRNG con seed (carriere deterministiche e condivisibili)

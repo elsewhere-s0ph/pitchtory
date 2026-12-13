@@ -258,10 +258,17 @@ function choreograph(rng, kind, isGoal, side, fromPt) {
 export function makePitchDirector({ seedNumber, events, homeXI, awayXI }) {
   const rng = new Rng((seedNumber ^ 0x51ce) >>> 0)
 
-  // Gli appuntamenti sacri: gol e occasioni, col loro minuto esatto.
+  // Gli appuntamenti sacri: gol, occasioni, corner e punizioni, col loro
+  // minuto esatto. Se due eventi condividono il minuto vince il più
+  // importante (gol/occasione), ma in cronaca restano entrambi.
   const hot = {}
   for (const e of events || []) {
-    if (e.type === 'goal' || e.type === 'chance') hot[e.minute] = e
+    if (e.type === 'goal' || e.type === 'chance' || e.type === 'corner' || e.type === 'freekick') {
+      const cur = hot[e.minute]
+      const curHot = cur && (cur.type === 'goal' || cur.type === 'chance')
+      const eHot = e.type === 'goal' || e.type === 'chance'
+      if (!cur || (!curHot && eHot)) hot[e.minute] = e
+    }
   }
   const appointments = Object.keys(hot).map(Number).sort((a, b) => a - b)
 

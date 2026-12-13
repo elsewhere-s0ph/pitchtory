@@ -73,7 +73,7 @@ export default function PitchView({ director, minute, events, homeForm, awayForm
       // stretto del minuto: il campo resta incollato alla telecronaca.
       a.dm = Math.abs(target - a.dm) > 2.5 ? target : a.dm + (target - a.dm) * Math.min(1, dt * 5)
       for (const e of p.events || []) {
-        if ((e.type === 'goal' || e.type === 'chance') && e.minute > a.seen && e.minute <= a.dm) {
+        if ((e.type === 'goal' || e.type === 'chance' || e.type === 'corner' || e.type === 'freekick') && e.minute > a.seen && e.minute <= a.dm) {
           const isPost = e.type === 'chance' && (e.text || '').indexOf('palo') >= 0
           a.dur = e.type === 'goal' ? 1900 : isPost ? 1500 : 1100
           a.until = now + a.dur
